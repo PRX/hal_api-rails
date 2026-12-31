@@ -124,13 +124,19 @@ module HalApi::Representer::UriMethods
   end
 
   def template_named_path(named_path, options)
-    replace_options = options.keys.inject({}) do |s, k|
-      s[k] = "_#{k.upcase}_REPLACE_"
-      s
+    route_options = options.dup
+    replacements = {}
+    options.each do |key, value|
+      next unless value.nil? || (value.is_a?(String) && value.include?('{'))
+
+      placeholder = "_#{key.upcase}_REPLACE_"
+      route_options[key] = placeholder
+      replacements[placeholder] = value.to_s
     end
-    path = send(named_path, replace_options)
-    replace_options.keys.each do |k|
-      path.gsub!(replace_options[k], (options[k] || ''))
+
+    path = send(named_path, route_options)
+    replacements.each do |placeholder, value|
+      path.gsub!(placeholder) { value }
     end
     path
   end

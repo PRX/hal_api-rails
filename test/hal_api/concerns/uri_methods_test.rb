@@ -93,6 +93,21 @@ describe HalApi::Representer::UriMethods do
     _(representer.alternate_url).must_equal 'https://www.test.dev/'
   end
 
+  it 'keeps values that satisfy route constraints when building a template' do
+    routes = ActionDispatch::Routing::RouteSet.new
+    routes.draw do
+      scope ':api_version', api_version: /v1|v2/ do
+        get 'stories/:id', to: 'api/stories#show', as: :api_story
+      end
+    end
+    helper = Class.new(TestUriMethods) { include routes.url_helpers }.new
+    options = { api_version: 'v1', id: '{id}' }.freeze
+
+    _(helper.api_story_path_template(options)).must_equal '/v1/stories/{id}'
+    _(helper.api_story_path_template(api_version: 'v2', id: 42)).must_equal '/v2/stories/42'
+    _(proc { helper.api_story_path_template(api_version: 'v3', id: '{id}') }).must_raise ActionController::UrlGenerationError
+  end
+
   it 'uses path template for method missing' do
     _(representer.api_tests_path_template(title: '{title}')).must_equal "/api/tests/{title}"
   end
